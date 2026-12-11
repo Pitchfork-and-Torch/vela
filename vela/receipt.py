@@ -97,6 +97,39 @@ def rows_merkle(rows: list[dict]) -> str:
     return merkle([row_digest(r) for r in rows])
 
 
+def _name_list(value: Any) -> list[str] | None:
+    if isinstance(value, list) and all(isinstance(item, str) for item in value):
+        return value
+    return None
+
+
+def _path_list(value: Any) -> list[dict] | None:
+    if not isinstance(value, list):
+        return None
+    for item in value:
+        if not isinstance(item, dict):
+            return None
+        fields = item.get("fields")
+        if fields is not None and not isinstance(fields, dict):
+            return None
+    return value
+
+
+def _n_rows_error(receipt: dict[str, Any], count: int) -> str | None:
+    """Compare n_rows to the bound row count. A bad type is an error, not a crash."""
+    if "n_rows" not in receipt or receipt.get("n_rows") is None:
+        got = 0
+    else:
+        n = receipt.get("n_rows")
+        # bool is an int subclass. JSON true is not a row count.
+        if isinstance(n, bool) or not isinstance(n, int):
+            return "n_rows is not an integer"
+        got = n
+    if got != count:
+        return "n_rows does not match provided rows"
+    return None
+
+
 def build_receipt(
     *,
     source: str,
@@ -164,21 +197,39 @@ def verify_receipt(
         if got != receipt.get("source_digest"):
             errs.append("source_digest does not match provided source")
     if receipt.get("compose") is not None:
-        cd = compose_digest(list(receipt["compose"]))
-        if cd != receipt.get("compose_digest"):
-            errs.append("compose_digest does not match compose list")
+        names = _name_list(receipt.get("compose"))
+        if names is None:
+            errs.append("compose is not a list of names")
+        else:
+            cd = compose_digest(names)
+            if cd != receipt.get("compose_digest"):
+                errs.append("compose_digest does not match compose list")
     if receipt.get("paths") is not None or receipt.get("path_digest"):
-        pd = path_digest(list(receipt.get("paths") or []))
-        if pd != receipt.get("path_digest"):
-            errs.append("path_digest does not match paths")
+        raw_paths = receipt.get("paths")
+        paths = [] if raw_paths is None else _path_list(raw_paths)
+        if paths is None:
+            errs.append("paths is not a list of objects")
+        else:
+            pd = path_digest(paths)
+            if pd != receipt.get("path_digest"):
+                errs.append("path_digest does not match paths")
     if summary is not None:
         if config is None and summary.get("config") is not None:
             config = summary.get("config")
         if rows is None and "rows" in summary:
-            rows = list(summary.get("rows") or [])
+            raw_rows = summary.get("rows")
+            if raw_rows is None:
+                rows = []
+            elif isinstance(raw_rows, list):
+                rows = list(raw_rows)
+            else:
+                errs.append("eval rows are not a list")
         for key in ("verdict", "power", "honesty", "gate"):
             if key in receipt and key in summary and receipt.get(key) != summary.get(key):
                 errs.append(f"{key} does not match eval")
+    if config is not None and not isinstance(config, dict):
+        errs.append("config is not a JSON object")
+        config = None
     if config is not None:
         cd = config_digest(config)
         if cd != receipt.get("config_digest"):
@@ -192,11 +243,15 @@ def verify_receipt(
             if receipt.get("gate") != expect_gate:
                 errs.append("gate does not match config seeds/duration/scenarios")
     if rows is not None:
-        got_merkle = rows_merkle(list(rows))
-        if got_merkle != receipt.get("rows_merkle"):
-            errs.append("rows_merkle does not match provided rows")
-        if int(receipt.get("n_rows") or 0) != len(rows):
-            errs.append("n_rows does not match provided rows")
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            errs.append("rows are not a list of objects")
+        else:
+            got_merkle = rows_merkle(list(rows))
+            if got_merkle != receipt.get("rows_merkle"):
+                errs.append("rows_merkle does not match provided rows")
+            n_err = _n_rows_error(receipt, len(rows))
+            if n_err:
+                errs.append(n_err)
     return errs
 
 

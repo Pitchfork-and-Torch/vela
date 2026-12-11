@@ -60,6 +60,8 @@ binaries.
 
 ## Commands
 
+The receipt paths below are written by `vela eval`. They are not in a fresh clone.
+
 ```
 py -3 -m vela check examples/equinox.vela
 py -3 -m vela digest examples/equinox.vela

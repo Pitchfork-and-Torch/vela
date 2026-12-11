@@ -331,7 +331,8 @@ cannot write pace/cwnd (passthrough). `power=low` is n<8 at check and
 eval; five-seed ACCEPT on means stays legal. Flagship sources:
 `examples/equinox.vela` (language) and `examples/reach.vela` (house policy).
 
-Version: VELA 0.4.3 (affine samples, linear WriteCap, hybrid automata; --fast cannot be house; worker --out).
+Version: VELA 0.4.4 (bad seed lists, a missing controller, and a malformed receipt are errors, not tracebacks).
+Prior: VELA 0.4.3 (affine samples, linear WriteCap, hybrid automata; --fast cannot be house; worker --out).
 Prior: VELA 0.4.2 (receipt bind: eval JSON is the number the hash sees).
 Prior: VELA 0.4.1 (path bind: declared path is the sim rails).
 Prior: VELA 0.4.0 (Ingress: no-oracle, leo_multi Jain, runtime min).
@@ -398,3 +399,13 @@ contract seed list. A 2-seed incomplete house contract is
 A later stdout JSON line cannot replace it. The default `--tag`
 is the controller name, not `horizon`. ACCEPT on `gate=fast`
 prints that it is not a dual-gate win. No packet-path change.
+
+## L. Input errors (VELA 0.4.4)
+
+`vela eval --seeds` accepts only integers. A token such as `nope`,
+or a list with no integer, is an error and does not start a run.
+`vela digest` on a file with no controller prints
+`no controller defined` (same words as `vela check`).
+`vela receipt` reports a compose list, path list, row list, config,
+or `n_rows` that is the wrong JSON type. It does not raise.
+No packet-path change.

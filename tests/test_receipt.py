@@ -189,6 +189,41 @@ class TestReceiptVerify(unittest.TestCase):
         self.assertTrue(any("n_rows" in e for e in errs), errs)
         self.assertTrue(any("rows_merkle" in e for e in errs), errs)
 
+    def test_bad_json_types_are_errors_not_crashes(self):
+        rec, src, summary = _receipt()
+        rec["compose"] = 5
+        errs = verify_receipt(rec, source=src)
+        self.assertTrue(any("compose is not a list of names" in e for e in errs), errs)
+
+        rec, src, _summary = _receipt()
+        rec["paths"] = "leo"
+        errs = verify_receipt(rec, source=src)
+        self.assertTrue(any("paths is not a list of objects" in e for e in errs), errs)
+
+        rec, src, _summary = _receipt()
+        rec["paths"] = [{"name": "LeoFastHO", "fields": "nope"}]
+        errs = verify_receipt(rec, source=src)
+        self.assertTrue(any("paths is not a list of objects" in e for e in errs), errs)
+
+        rec, _src, summary = _receipt()
+        errs = verify_receipt(rec, rows=["nope"])
+        self.assertTrue(any("rows are not a list of objects" in e for e in errs), errs)
+
+        rec, _src, summary = _receipt()
+        rec["n_rows"] = "nope"
+        errs = verify_receipt(rec, rows=summary["rows"])
+        self.assertTrue(any("n_rows is not an integer" in e for e in errs), errs)
+
+        rec, _src, summary = _receipt()
+        summary["rows"] = "nope"
+        errs = verify_receipt(rec, summary=summary)
+        self.assertTrue(any("eval rows are not a list" in e for e in errs), errs)
+
+        rec, _src, summary = _receipt()
+        summary["config"] = ["not", "an", "object"]
+        errs = verify_receipt(rec, summary=summary)
+        self.assertTrue(any("config is not a JSON object" in e for e in errs), errs)
+
     def test_non_object_receipt_is_an_error_not_a_crash(self):
         for bad in ([], "receipt", 7, None):
             errs = verify_receipt(bad)  # type: ignore[arg-type]

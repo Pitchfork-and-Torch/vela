@@ -59,3 +59,8 @@ WriteCap, and hybrid automata. See `docs/LANGUAGE.md` Equinox
 laws and section K. `--fast` cannot become house. Workers write
 the result row to `--out`. ACCEPT on `gate=fast` is not a
 dual-gate win.
+
+0.4.4 does not change the packet path. A bad `--seeds` list,
+`vela digest` with no controller, and a receipt whose compose,
+paths, rows, config, or `n_rows` has the wrong JSON type print
+an error instead of a traceback.

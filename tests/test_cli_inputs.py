@@ -90,6 +90,25 @@ class TestReceiptInputs(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("passthrough", out)
 
+    def test_digest_without_controller_is_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "empty.vela"
+            path.write_text("lang vela 0.1\n", encoding="utf-8")
+            rc, out = _run(["digest", str(path)])
+        self.assertEqual(rc, 1, out)
+        self.assertIn("error: no controller defined", out)
+        self.assertNotIn("Traceback", out)
+
+    def test_eval_rejects_non_integer_seeds(self):
+        rc, out = _run(["eval", str(EX / "reach.vela"), "--seeds", "13,nope"])
+        self.assertEqual(rc, 2, out)
+        self.assertIn("error:", out)
+        self.assertIn("nope", out)
+        self.assertNotIn("Traceback", out)
+        rc, out = _run(["eval", str(EX / "reach.vela"), "--seeds", ","])
+        self.assertEqual(rc, 2, out)
+        self.assertIn("did not include an integer", out)
+
 
 if __name__ == "__main__":
     unittest.main()
