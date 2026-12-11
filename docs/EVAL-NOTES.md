@@ -95,7 +95,7 @@ Confirm after the patch: seed 123 90s LeoAware **62.71 / 111.0** = Horizon **62.
 
 ### reach (v0.2 design, eval pending)
 
-New flagship: `examples/reach.vela`. Compose Detect + SoftReprobe + Calendar + IntervalBw + WriteBudget + TrimHold + QuietReach + DualGateGuard.
+New flagship proposal: `examples/reach.vela`. The v0.2 compose on the table was Detect + SoftReprobe + Calendar + IntervalBw + WriteBudget + TrimHold + QuietReach + DualGateGuard. The file that shipped dropped TrimHold and QuietReach (decision below).
 
 Thesis: the leftover is the quiet middle of an epoch on easy paths (seeds 7, 123), not the hop.
 

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-08-15",
+  "updated": "2026-12-10",
   "title": "OrbitStack / VELA research progress",
   "honesty": "Means only. Coupled-RNG house numbers on this lab machine are not mixed with OPE-fair v3.7 site-tab figures. No dish Mbps claim.",
   "engine": {
@@ -45,6 +45,11 @@
     {
       "date": "2026-09-18",
       "note": "Language 0.4.3: affine samples, linear WriteCap, hybrid automata are checkable. Reach stays observe-only.",
+      "verdict": "done"
+    },
+    {
+      "date": "2026-12-10",
+      "note": "Language 0.4.4: a bad seed list, a program with no controller, and a malformed receipt report an error instead of crashing. Reach stays observe-only.",
       "verdict": "done"
     }
   ]

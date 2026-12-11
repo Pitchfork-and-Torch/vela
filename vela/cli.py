@@ -33,6 +33,22 @@ def _read_json(path: str | Path, what: str):
         raise InputError(f"{what} {path} is not valid JSON: {e.msg} (line {e.lineno})") from e
 
 
+def _parse_seeds(text: str) -> list[int]:
+    """Comma-separated seed list. A bad token is an input error, not a traceback."""
+    seeds: list[int] = []
+    for part in text.split(","):
+        piece = part.strip()
+        if not piece:
+            continue
+        try:
+            seeds.append(int(piece))
+        except ValueError:
+            raise InputError(f"--seeds must be integers, got {piece!r}") from None
+    if not seeds:
+        raise InputError("--seeds did not include an integer")
+    return seeds
+
+
 def main(argv: list[str] | None = None) -> int:
     try:
         return _main(argv)
@@ -151,6 +167,9 @@ def _main(argv: list[str] | None = None) -> int:
     if args.cmd == "digest":
         from vela.digest import compose_digest, source_digest
 
+        if not prog.controllers:
+            print("error: no controller defined")
+            return 1
         c = prog.controllers[0]
         print(f"source   {source_digest(src)}")
         print(f"compose  {compose_digest(c.compose)}")
@@ -239,6 +258,8 @@ def _main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "eval":
+        # Reject a bad seed list before check output or a simulator run.
+        seed_list = _parse_seeds(args.seeds) if args.seeds else None
         res = check(prog)
         for w in res.warnings:
             print(f"warning: {w}")
@@ -259,9 +280,6 @@ def _main(argv: list[str] | None = None) -> int:
 
         view = getattr(args, "view", None)
         cfg = program_to_config(prog, view=view)
-        seed_list = None
-        if args.seeds:
-            seed_list = [int(x) for x in args.seeds.split(",") if x.strip()]
         seeds, duration, scenarios, plan_errs = resolve_eval_rails(
             fast=args.fast,
             seeds=seed_list,

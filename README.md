@@ -27,17 +27,18 @@ The compiler still emits ordinary sender code (Python now, Rust-shaped IR next) 
 
 ## Quick start
 
+Needs Python 3.11 or newer. From this directory, `python -m vela` runs the compiler. On Windows the same command is `py -3 -m vela`. To put a `vela` command on your PATH: `pip install -e .`
+
 ```bash
 git clone https://github.com/Pitchfork-and-Torch/vela.git
 cd vela
-py -3 -m vela check examples/reach.vela
-py -3 -m vela check examples/equinox.vela
-py -3 -m vela check examples/fair.vela
-py -3 -m vela digest examples/equinox.vela
-py -3 -m vela mech
-py -3 -m vela compile examples/equinox.vela -o emit/equinox_cca.py
-py -3 -m vela receipt results/receipt_reach.json --source examples/reach.vela --eval results/eval_reach.json
-py -3 -m unittest discover -s tests -v
+python -m vela check examples/reach.vela
+python -m vela check examples/equinox.vela
+python -m vela check examples/fair.vela
+python -m vela digest examples/equinox.vela
+python -m vela mech
+python -m vela compile examples/equinox.vela -o emit/equinox_cca.py
+python -m unittest discover -s tests -v
 ```
 
 `vela check examples/reach.vela` must print `observe-only`, `passthrough`, `no-oracle`, `affine`, and `hybrid`. That is the no-regress rail, not a rival CCA.
@@ -45,8 +46,14 @@ py -3 -m unittest discover -s tests -v
 Evaluate against the OrbitStack / LeoAware research sim (clone `Pitchfork-and-Torch/leo-aware-transport`, or set `LEO_AWARE_TRANSPORT`):
 
 ```bash
-py -3 -m vela eval examples/reach.vela --fast
-py -3 -m vela eval examples/reach.vela --seeds 13,7,42,99,123
+python -m vela eval examples/reach.vela --fast
+python -m vela eval examples/reach.vela --seeds 13,7,42,99,123
+```
+
+`vela eval` writes `results/eval_<tag>.json` and `results/receipt_<tag>.json`. Those files are not in a fresh clone. After a run, bind the receipt to the program and the numbers:
+
+```bash
+python -m vela receipt results/receipt_reach.json --source examples/reach.vela --eval results/eval_reach.json
 ```
 
 ## Language in one screen
@@ -114,7 +121,7 @@ contract DualGate vs BBRv3approx {
 
 ```
 vela/           compiler, type checker, composition kernel, Horizon CCA
-examples/       equinox.vela, reach.vela, fair.vela, ascent.vela, horizon.vela, luff.vela, leoaware_oce.vela
+examples/       equinox.vela, reach.vela, reach_softflicker.vela, fair.vela, ascent.vela, horizon.vela, luff.vela, leoaware_oce.vela
 docs/           LANGUAGE.md (complete design), EQUINOX.md, INGRESS.md
 tests/          parser, types, kernel, eval verdicts
 emit/           compiled Python (generated)
@@ -130,7 +137,9 @@ VELA does not violate causality or invent capacity. A Starlink-class path still 
 
 **v0.4.3:** affine samples (use-once; e+1 is prior), linear WriteCap (`split` / `borrow`), hybrid automata (`on` jump, `when`/`every` flow). `--fast` cannot be mixed with `--seeds`/`--duration`. Gate is stamped from the rows that ran. A worker writes the result row to a file so a later stdout line cannot replace it. ACCEPT on `gate=fast` is not a house dual-gate claim.
 
-**Landing Primer 1.2.0:** [vela.jonbailey.xyz](https://vela.jonbailey.xyz/) walks Reach in five beats. The last beat stays in that browser. A shared `?beat=` link wins. That memory does not run an eval, and it does not change language 0.4.3.
+**v0.4.4:** `vela eval --seeds` rejects a token that is not an integer. `vela digest` on a program with no controller prints an error. `vela receipt` reports a compose list, path list, row list, config, or `n_rows` that is the wrong JSON type. Those used to raise a traceback. No packet-path change.
+
+**Landing Primer 1.2.0:** [vela.jonbailey.xyz](https://vela.jonbailey.xyz/) walks Reach in five beats. The last beat stays in that browser. A shared `?beat=` link wins. That memory does not run an eval, and it does not change language 0.4.4.
 
 **v0.3 Equinox:** integrators in `when` / `every` are type errors. WriteCap is linear (`split` / `borrow`, else integer budget). Affine samples are use-once per block; `enter Reprobe` is e+1. Reconfig is a closed kind. Eval writes a SHA-256 receipt bound to source + compose + merkle of rows. Views are first-class compose morphisms. House LeoAware (coupled-RNG, not OPE-fair) remains 73.57 / 138.37 vs BBR 70.88 / 138.83. JSON + receipt under `results/` are the only win table. See `docs/INGRESS.md`, `docs/EQUINOX.md`, and `docs/EVAL-NOTES.md`.
 
